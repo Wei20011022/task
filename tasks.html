@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>我的计划 — 任务打卡</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f4f2ee;--card:#fff;--text:#1a1a1a;--text2:#6b6b6b;--text3:#999;
+  --border:rgba(0,0,0,0.06);--shadow:rgba(0,0,0,0.04);--hover:rgba(0,0,0,0.03);
+  --bar-bg:#e8e4df;--fill-bg:#c8a882;--danger:#e74c3c;
+  --modal-overlay:rgba(0,0,0,0.3);
+  --header-bg:#fff;
+  --input-bg:#f8f6f4;--input-border:#ddd;
+  --dot-on:#c8a882;--dot-off:#e0dcd6;
+  --tag-bg:rgba(0,0,0,0.04);
+  font-family:'Noto Sans SC','Inter',sans-serif;
+}
+.dark{--bg:#151515;--card:#1e1e1e;--text:#e8e4df;--text2:#999;--text3:#666;
+  --border:rgba(255,255,255,0.06);--shadow:rgba(0,0,0,0.2);--hover:rgba(255,255,255,0.03);
+  --bar-bg:#2a2a2a;--fill-bg:#a8886a;--danger:#ff6b6b;
+  --modal-overlay:rgba(0,0,0,0.6);
+  --header-bg:#1e1e1e;
+  --input-bg:#252525;--input-border:#333;
+  --dot-on:#a8886a;--dot-off:#2a2a2a;
+  --tag-bg:rgba(255,255,255,0.06);
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html{height:100%}
+body{background:var(--bg);color:var(--text);min-height:100%;line-height:1.5;
+  -webkit-font-smoothing:antialiased;transition:background 0.3s,color 0.3s}
+a{color:inherit;text-decoration:none}
+img{max-width:100%;display:block}
+input,select,button,textarea{font-family:inherit;font-size:inherit;outline:none}
+button{cursor:pointer;border:none;background:none}
+
+/* ===== App Shell ===== */
+#app{max-width:720px;margin:0 auto;padding:0 16px 32px;min-height:100vh}
+.header{position:sticky;top:0;z-index:100;background:var(--bg);padding:20px 0 12px;transition:background 0.3s}
+.header-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.header-top h1{font-size:22px;font-weight:700;letter-spacing:0}
+.header-actions{display:flex;gap:8px;align-items:center}
+.header-actions button{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;
+  font-size:18px;transition:background 0.2s;color:var(--text2)}
+.header-actions button:hover{background:var(--hover)}
+
+.today-overview{background:var(--card);border-radius:12px;padding:20px;margin-bottom:16px;
+  box-shadow:0 1px 3px var(--shadow);transition:background 0.3s}
+.today-date{font-size:13px;color:var(--text2);margin-bottom:12px}
+.today-stat{display:flex;align-items:center;gap:16px;margin-bottom:10px;flex-wrap:wrap}
+.today-stat-label{font-size:14px;font-weight:500;white-space:nowrap}
+.today-progress-bar{flex:1;min-width:120px;height:8px;background:var(--bar-bg);border-radius:4px;overflow:hidden}
+.today-progress-fill{height:100%;border-radius:4px;background:var(--fill-bg);transition:width 0.6s ease;width:0%}
+.today-stat-text{font-size:13px;color:var(--text2);white-space:nowrap;min-width:80px;text-align:right}
+.today-streaks{display:flex;gap:16px;flex-wrap:wrap;margin-top:8px;padding-top:12px;border-top:1px solid var(--border)}
+.streak-item{font-size:12px;color:var(--text2);display:flex;align-items:center;gap:4px}
+.streak-item .streak-fire{font-size:14px}
+
+.filters{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+.filters select{padding:6px 12px;border-radius:8px;border:1px solid var(--border);background:var(--card);
+  color:var(--text);font-size:13px;cursor:pointer;transition:all 0.2s;
+  appearance:none;-webkit-appearance:none;padding-right:28px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 8px center}
+.filters select:focus{border-color:var(--fill-bg)}
+
+.empty-state{padding:60px 20px;text-align:center;color:var(--text3);font-size:14px;line-height:1.8}
+.empty-state .empty-icon{font-size:40px;margin-bottom:12px;opacity:0.4}
+
+/* ===== Task Card ===== */
+.task-list{display:flex;flex-direction:column;gap:12px}
+.task-card{background:var(--card);border-radius:12px;padding:16px 18px;box-shadow:0 1px 3px var(--shadow);
+  transition:all 0.3s;position:relative}
+.task-card:hover{box-shadow:0 2px 8px var(--shadow)}
+.task-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.task-info{display:flex;align-items:center;gap:8px;flex:1;min-width:0}
+.task-type-tag{font-size:11px;padding:2px 10px;border-radius:10px;font-weight:500;letter-spacing:0.5px;white-space:nowrap;
+  color:#fff;flex-shrink:0}
+.task-name{font-size:15px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.task-actions{display:flex;gap:4px;flex-shrink:0;opacity:0;transition:opacity 0.2s}
+.task-card:hover .task-actions{opacity:1}
+.task-actions button{width:30px;height:30px;border-radius:6px;display:flex;align-items:center;justify-content:center;
+  font-size:14px;color:var(--text3);transition:all 0.2s}
+.task-actions button:hover{background:var(--hover);color:var(--text)}
+.task-actions .del-btn:hover{color:var(--danger)}
+
+.task-progress{margin-bottom:8px}
+.task-progress-bar{height:6px;background:var(--bar-bg);border-radius:3px;overflow:hidden;margin-bottom:4px}
+.task-progress-fill{height:100%;border-radius:3px;transition:width 0.5s ease;width:0%}
+.task-progress-text{font-size:12px;color:var(--text3);display:flex;justify-content:space-between}
+.task-progress-text span em{font-style:normal;color:var(--text2)}
+
+.task-counter{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.counter-btn{width:32px;height:32px;border-radius:8px;border:1px solid var(--border);background:var(--input-bg);
+  display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:500;color:var(--text);
+  transition:all 0.15s;user-select:none;flex-shrink:0}
+.counter-btn:hover{background:var(--hover);border-color:var(--fill-bg)}
+.counter-btn:active{transform:scale(0.92)}
+.counter-num{font-size:20px;font-weight:600;min-width:50px;text-align:center;cursor:pointer;padding:2px 4px;
+  border-radius:4px;transition:background 0.2s;font-variant-numeric:tabular-nums}
+.counter-num:hover{background:var(--hover)}
+.counter-num.editing{padding:2px 0;background:transparent}
+.counter-num input{width:52px;text-align:center;font-size:20px;font-weight:600;border:none;background:var(--input-bg);
+  border-radius:4px;padding:0;color:var(--text);-moz-appearance:textfield}
+.counter-num input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.counter-sep{font-size:14px;color:var(--text3)}.counter-total{font-size:14px;color:var(--text3);font-weight:400}
+.counter-streak{font-size:12px;color:var(--text2);display:flex;align-items:center;gap:3px;margin-left:auto}
+
+/* 7-day dots */
+.week-dots{display:flex;gap:5px;align-items:center;margin-top:4px}
+.week-dots .dot-label{font-size:10px;color:var(--text3);margin-right:4px;letter-spacing:0.5px}
+.week-dot{width:14px;height:14px;border-radius:50%;background:var(--dot-off);transition:background 0.3s,transform 0.2s;
+  position:relative;cursor:default}
+.week-dot.on{background:var(--dot-on)}
+.week-dot.today{transform:scale(1.2)}
+.week-dot .dot-tip{display:none;position:absolute;bottom:calc(100%+6px);left:50%;transform:translateX(-50%);
+  background:var(--text);color:var(--bg);font-size:10px;padding:2px 6px;border-radius:4px;white-space:nowrap;z-index:10}
+.week-dot:hover .dot-tip{display:block}
+
+/* ===== Add Button ===== */
+.add-bar{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+.add-btn{flex:1;padding:14px;border-radius:12px;border:2px dashed var(--border);color:var(--text3);
+  font-size:14px;font-weight:500;transition:all 0.2s;display:flex;align-items:center;justify-content:center;gap:6px;
+  background:transparent;min-height:52px}
+.add-btn:hover{border-color:var(--fill-bg);color:var(--fill-bg);background:var(--hover)}
+
+.data-actions{display:flex;gap:8px;margin-top:12px;justify-content:center}
+.data-actions button{padding:8px 16px;border-radius:8px;font-size:12px;color:var(--text3);transition:all 0.2s;
+  border:1px solid var(--border)}
+.data-actions button:hover{border-color:var(--text3);color:var(--text2)}
+
+/* ===== Modal ===== */
+.modal-overlay{display:none;position:fixed;inset:0;background:var(--modal-overlay);z-index:200;
+  align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(2px)}
+.modal-overlay.show{display:flex}
+.modal{background:var(--card);border-radius:16px;width:100%;max-width:440px;max-height:90vh;overflow-y:auto;
+  padding:28px;box-shadow:0 8px 40px rgba(0,0,0,0.12);transition:background 0.3s}
+.modal-title{font-size:18px;font-weight:600;margin-bottom:20px}
+.modal-close{float:right;width:28px;height:28px;border-radius:6px;display:flex;align-items:center;justify-content:center;
+  font-size:18px;color:var(--text3);transition:background 0.2s}
+.modal-close:hover{background:var(--hover)}
+.form-group{margin-bottom:16px}
+.form-group label{display:block;font-size:13px;color:var(--text2);margin-bottom:6px;font-weight:500}
+.form-group input,.form-group select,.form-group textarea{width:100%;padding:10px 12px;border-radius:8px;
+  border:1px solid var(--input-border);background:var(--input-bg);color:var(--text);font-size:14px;
+  transition:border 0.2s}
+.form-group input:focus,.form-group select:focus{border-color:var(--fill-bg)}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
+.form-actions button{padding:10px 24px;border-radius:8px;font-size:14px;font-weight:500;transition:all 0.2s}
+.form-actions .btn-cancel{border:1px solid var(--border);color:var(--text2);background:transparent}
+.form-actions .btn-cancel:hover{background:var(--hover)}
+.form-actions .btn-submit{background:var(--fill-bg);color:#fff;border:none}
+.form-actions .btn-submit:hover{opacity:0.9}
+.form-actions .btn-danger{background:var(--danger);color:#fff}
+
+/* Type management */
+.type-list-item{display:flex;align-items:center;justify-content:space-between;padding:10px 0;
+  border-bottom:1px solid var(--border)}
+.type-list-item:last-child{border-bottom:none}
+.type-list-left{display:flex;align-items:center;gap:10px}
+.type-color-swatch{width:14px;height:14px;border-radius:4px;flex-shrink:0}
+.type-del-btn{width:28px;height:28px;border-radius:6px;display:flex;align-items:center;justify-content:center;
+  font-size:16px;color:var(--text3);transition:all 0.2s}
+.type-del-btn:hover{color:var(--danger);background:var(--hover)}
+.type-add-row{display:flex;gap:8px;margin-top:12px}
+.type-add-row input[type=text]{flex:1;padding:8px 12px;border-radius:8px;border:1px solid var(--input-border);
+  background:var(--input-bg);color:var(--text);font-size:13px}
+.type-add-row input[type=color]{width:40px;height:36px;padding:2px;border-radius:6px;border:1px solid var(--input-border);
+  background:var(--input-bg);cursor:pointer}
+.type-add-btn{padding:8px 16px;border-radius:8px;background:var(--fill-bg);color:#fff;font-size:13px;font-weight:500}
+.type-add-btn:hover{opacity:0.9}
+
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(100px);z-index:300;
+  background:var(--text);color:var(--bg);padding:10px 20px;border-radius:8px;font-size:13px;
+  opacity:0;transition:all 0.4s ease;pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+@media(max-width:480px){
+  #app{padding:0 12px 24px}
+  .header{padding:16px 0 8px}
+  .today-overview{padding:16px;border-radius:10px}
+  .task-card{padding:14px 14px;border-radius:10px}
+  .modal{padding:20px;border-radius:12px}
+  .form-row{grid-template-columns:1fr}
+  .task-actions{opacity:1}
+}
+</style>
+</head>
+<body>
+
+<div id="app">
+  <div class="header">
+    <div class="header-top">
+      <h1>我的计划</h1>
+      <div class="header-actions">
+        <button id="darkToggle" title="切换暗色模式">🌙</button>
+      </div>
+    </div>
+    <div class="today-overview" id="todayOverview"></div>
+    <div class="filters">
+      <select id="typeFilter"><option value="all">全部类型</option></select>
+      <select id="sortFilter">
+        <option value="progress-desc">按进度 ↓</option>
+        <option value="progress-asc">按进度 ↑</option>
+        <option value="name">按名称</option>
+        <option value="recent">最近更新</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="task-list" id="taskList"></div>
+
+  <div class="add-bar">
+    <button class="add-btn" id="addTaskBtn">＋ 添加新任务</button>
+  </div>
+
+  <div class="data-actions">
+    <button id="exportBtn">📥 导出数据</button>
+    <button id="importBtn">📤 导入数据</button>
+    <input type="file" id="importFile" accept=".json" hidden>
+  </div>
+</div>
+
+<!-- Task Modal -->
+<div class="modal-overlay" id="taskModalOverlay">
+  <div class="modal">
+    <button class="modal-close" id="taskModalClose">✕</button>
+    <div class="modal-title" id="taskModalTitle">新任务</div>
+    <div class="form-group">
+      <label>任务名称</label>
+      <input type="text" id="taskNameInput" placeholder="如：背单词" maxlength="40">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>任务类型</label>
+        <select id="taskTypeSelect"></select>
+      </div>
+      <div class="form-group">
+        <label>目标总数</label>
+        <input type="number" id="taskTotalInput" min="1" max="99999" placeholder="如：70">
+      </div>
+    </div>
+    <div style="text-align:right;margin:-8px 0 12px">
+      <button id="manageTypesBtn" style="font-size:12px;color:var(--text3);text-decoration:underline;padding:4px">管理任务类型</button>
+    </div>
+    <div class="form-actions">
+      <button class="btn-cancel" id="taskModalCancel">取消</button>
+      <button class="btn-submit" id="taskModalSubmit">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Type Management Modal -->
+<div class="modal-overlay" id="typeModalOverlay">
+  <div class="modal">
+    <button class="modal-close" id="typeModalClose">✕</button>
+    <div class="modal-title">管理任务类型</div>
+    <div id="typeList"></div>
+    <div class="type-add-row">
+      <input type="text" id="newTypeName" placeholder="新类型名称" maxlength="10">
+      <input type="color" id="newTypeColor" value="#4A90D9">
+      <button class="type-add-btn" id="addTypeBtn">添加</button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm Modal -->
+<div class="modal-overlay" id="confirmOverlay">
+  <div class="modal" style="max-width:360px">
+    <div class="modal-title" id="confirmTitle">确认删除</div>
+    <p id="confirmMsg" style="font-size:14px;color:var(--text2);margin-bottom:20px">确定要删除吗？</p>
+    <div class="form-actions">
+      <button class="btn-cancel" id="confirmCancel">取消</button>
+      <button class="btn-danger" id="confirmOk">删除</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== State =====
+const STORAGE_KEY = 'shun_plan_data';
+const DEFAULT_TYPES = [
+  { id:'study', name:'学习', color:'#4A90D9' },
+  { id:'exercise', name:'运动', color:'#7CB342' },
+  { id:'work', name:'工作', color:'#F5A623' },
+  { id:'reading', name:'阅读', color:'#9B59B6' },
+  { id:'skill', name:'技能', color:'#E74C3C' }
+];
+let state = { taskTypes:[], tasks:[], darkMode:false };
+let editingTaskId = null;
+let confirmCallback = null;
+
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+
+// ===== Persistence =====
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw){
+      const d = JSON.parse(raw);
+      state.taskTypes = d.taskTypes && d.taskTypes.length ? d.taskTypes : DEFAULT_TYPES.map(t=>({...t}));
+      state.tasks = d.tasks || [];
+      state.darkMode = !!d.darkMode;
+    } else {
+      state.taskTypes = DEFAULT_TYPES.map(t=>({...t}));
+      state.tasks = [];
+      state.darkMode = false;
+    }
+  }catch(e){
+    state.taskTypes = DEFAULT_TYPES.map(t=>({...t}));
+    state.tasks = [];
+    state.darkMode = false;
+  }
+}
+function saveState(){
+  localStorage.setItem(STORAGE_KEY,JSON.stringify({
+    taskTypes:state.taskTypes,
+    tasks:state.tasks,
+    darkMode:state.darkMode
+  }));
+}
+
+// ===== Helpers =====
+function getType(id){return state.taskTypes.find(t=>t.id===id)}
+function getTodayCount(task){return task.history[today()]||0}
+function getProgress(task){const c=getTodayCount(task);return task.totalCount>0?Math.min(1,c/task.totalCount):0}
+function calcStreak(task){
+  if(!task.totalCount) return 0;
+  let streak=0;
+  const d=new Date();
+  for(let i=0;i<365;i++){
+    const ds=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+    const c=task.history[ds]||0;
+    if(c>=task.totalCount) streak++;
+    else break;
+    d.setDate(d.getDate()-1);
+  }
+  return streak;
+}
+function getWeekDays(){
+  const days=[];
+  const d=new Date();
+  for(let i=6;i>=0;i--){
+    const dd=new Date(d);dd.setDate(dd.getDate()-i);
+    days.push(dd.getFullYear()+'-'+String(dd.getMonth()+1).padStart(2,'0')+'-'+String(dd.getDate()).padStart(2,'0'));
+  }
+  return days;
+}
+function weekdayLabel(dateStr){
+  const d=new Date(dateStr+'T00:00:00');
+  return ['日','一','二','三','四','五','六'][d.getDay()];
+}
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200)}
+
+// ===== Render =====
+function render(){
+  renderOverview();
+  renderFilterOptions();
+  renderTaskList();
+}
+
+function renderOverview(){
+  const el=document.getElementById('todayOverview');
+  const tasks=state.tasks;
+  const totalTasks=tasks.length;
+  const doneTasks=tasks.filter(t=>getTodayCount(t)>=t.totalCount).length;
+  const totalDone=tasks.reduce((s,t)=>s+getTodayCount(t),0);
+  const totalGoal=tasks.reduce((s,t)=>s+t.totalCount,0);
+  const pct=totalGoal>0?Math.min(100,(totalDone/totalGoal)*100):0;
+
+  // Streaks
+  const streaks=tasks.map(t=>({t,streak:calcStreak(t)})).filter(s=>s.streak>0).sort((a,b)=>b.streak-a.streak).slice(0,4);
+  const streakHtml=streaks.length?streaks.map(s=>`<span class="streak-item"><span class="streak-fire">🔥</span>${s.t.name} ${s.streak}天</span>`).join(''):'<span class="streak-item" style="color:var(--text3)">暂无连续打卡</span>';
+
+  const d=new Date();
+  const dateStr=d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日 '+['日','一','二','三','四','五','六'][d.getDay()];
+
+  el.innerHTML=`
+    <div class="today-date">${dateStr}</div>
+    <div class="today-stat">
+      <span class="today-stat-label">今日总进度</span>
+      <div class="today-progress-bar"><div class="today-progress-fill" style="width:${pct}%"></div></div>
+      <span class="today-stat-text">${doneTasks}/${totalTasks} 项完成</span>
+    </div>
+    ${totalGoal>0?`<div style="font-size:13px;color:var(--text3);margin-bottom:8px">累计 ${totalDone}/${totalGoal}</div>`:''}
+    <div class="today-streaks">${streakHtml}</div>
+  `;
+}
+
+function renderFilterOptions(){
+  const sel=document.getElementById('typeFilter');
+  const cur=sel.value;
+  sel.innerHTML='<option value="all">全部类型</option>'+state.taskTypes.map(t=>`<option value="${t.id}">${t.name}</option>`).join('');
+  sel.value=cur;
+}
+
+function renderTaskList(){
+  const el=document.getElementById('taskList');
+  const filterType=document.getElementById('typeFilter').value;
+  const sortBy=document.getElementById('sortFilter').value;
+
+  let tasks=[...state.tasks];
+  if(filterType!=='all') tasks=tasks.filter(t=>t.typeId===filterType);
+
+  tasks.sort((a,b)=>{
+    if(sortBy==='progress-desc') return getProgress(b)-getProgress(a);
+    if(sortBy==='progress-asc') return getProgress(a)-getProgress(b);
+    if(sortBy==='name') return a.name.localeCompare(b.name);
+    if(sortBy==='recent'){const ha=a.history[today()]||0,hb=b.history[today()]||0;return hb-ha}
+    return 0;
+  });
+
+  if(!tasks.length){
+    el.innerHTML=`<div class="empty-state"><div class="empty-icon">📋</div>${filterType!=='all'?'当前筛选条件下没有任务':'还没有任务，点击下方按钮添加第一个吧'}</div>`;
+    return;
+  }
+
+  const weekDays=getWeekDays();
+  const isToday=today();
+
+  el.innerHTML=tasks.map(t=>{
+    const tp=getType(t.typeId);
+    const tc=getTodayCount(t);
+    const pct=t.totalCount>0?Math.min(100,(tc/t.totalCount)*100):0;
+    const streak=calcStreak(t);
+    const tagColor=tp?tp.color:'#999';
+    const tagName=tp?tp.name:'未分类';
+
+    const dots=weekDays.map(d=>{
+      const c=t.history[d]||0;
+      const on=c>0;
+      const isT=d===isToday;
+      const tip=weekdayLabel(d)+' '+(on?c+'次':'—');
+      return `<div class="week-dot${on?' on':''}${isT?' today':''}"><span class="dot-tip">${tip}</span></div>`;
+    }).join('');
+
+    return `
+      <div class="task-card" data-id="${t.id}">
+        <div class="task-head">
+          <div class="task-info">
+            <span class="task-type-tag" style="background:${tagColor}">${tagName}</span>
+            <span class="task-name">${t.name}</span>
+          </div>
+          <div class="task-actions">
+            <button class="edit-btn" data-id="${t.id}" title="编辑">✏️</button>
+            <button class="del-btn" data-id="${t.id}" title="删除">🗑</button>
+          </div>
+        </div>
+        <div class="task-progress">
+          <div class="task-progress-bar"><div class="task-progress-fill" style="width:${pct}%;background:${tagColor}"></div></div>
+          <div class="task-progress-text">
+            <span>已完成 <em>${tc}</em> / ${t.totalCount}</span>
+            <span>${Math.round(pct)}%</span>
+          </div>
+        </div>
+        <div class="task-counter">
+          <button class="counter-btn dec-btn" data-id="${t.id}">−</button>
+          <span class="counter-num" data-id="${t.id}">${tc}</span>
+          <button class="counter-btn inc-btn" data-id="${t.id}">+</button>
+          <span class="counter-sep">/</span>
+          <span class="counter-total">${t.totalCount}</span>
+          ${streak>0?`<span class="counter-streak">🔥 ${streak}天</span>`:''}
+        </div>
+        <div class="week-dots">
+          <span class="dot-label">近7天</span>
+          ${dots}
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  // Attach event listeners
+  el.querySelectorAll('.inc-btn').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();adjustCount(b.dataset.id,1)}));
+  el.querySelectorAll('.dec-btn').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();adjustCount(b.dataset.id,-1)}));
+  el.querySelectorAll('.counter-num').forEach(s=>s.addEventListener('click',e=>{e.stopPropagation();startEditCount(s.dataset.id)}));
+  el.querySelectorAll('.edit-btn').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();openEditTask(b.dataset.id)}));
+  el.querySelectorAll('.del-btn').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();confirmDelete(b.dataset.id)}));
+}
+
+// ===== Counter Logic =====
+function adjustCount(id,delta){
+  const task=state.tasks.find(t=>t.id===id);
+  if(!task) return;
+  const key=today();
+  if(!task.history) task.history={};
+  const cur=task.history[key]||0;
+  const next=Math.min(Math.max(0,cur+delta),task.totalCount*10); // allow exceeding
+  task.history[key]=next;
+  saveState();render();
+  // Bounce animation
+  const card=document.querySelector(`.task-card[data-id="${id}"]`);
+  if(card){card.style.transform='scale(0.98)';setTimeout(()=>card.style.transform='',150)}
+  if(delta>0 && cur+delta>=task.totalCount && cur<task.totalCount) showToast(`🎉 "${task.name}" 今日达标！`);
+}
+
+function startEditCount(id){
+  const task=state.tasks.find(t=>t.id===id);
+  if(!task) return;
+  const key=today();
+  const cur=task.history[key]||0;
+  const span=document.querySelector(`.counter-num[data-id="${id}"]`);
+  if(!span||span.classList.contains('editing')) return;
+  span.classList.add('editing');
+  span.innerHTML=`<input type="number" min="0" value="${cur}" autofocus>`;
+  const inp=span.querySelector('input');
+  inp.focus();inp.select();
+  const finish=(save)=>{
+    if(save){const v=parseInt(inp.value)||0;task.history[key]=Math.max(0,v);saveState();render()}
+    else{span.classList.remove('editing');render()}
+  };
+  inp.addEventListener('blur',()=>finish(true));
+  inp.addEventListener('keydown',e=>{
+    if(e.key==='Enter'){inp.blur()}
+    if(e.key==='Escape'){finish(false)}
+  });
+}
+
+// ===== Task CRUD =====
+function openAddTask(){
+  editingTaskId=null;
+  document.getElementById('taskModalTitle').textContent='新任务';
+  document.getElementById('taskNameInput').value='';
+  document.getElementById('taskTotalInput').value='';
+  document.getElementById('taskModalSubmit').textContent='添加';
+  populateTypeSelect();
+  showModal('taskModalOverlay');
+  setTimeout(()=>document.getElementById('taskNameInput').focus(),100);
+}
+
+function openEditTask(id){
+  const task=state.tasks.find(t=>t.id===id);
+  if(!task) return;
+  editingTaskId=id;
+  document.getElementById('taskModalTitle').textContent='编辑任务';
+  document.getElementById('taskNameInput').value=task.name;
+  document.getElementById('taskTotalInput').value=task.totalCount;
+  document.getElementById('taskModalSubmit').textContent='保存';
+  populateTypeSelect(task.typeId);
+  showModal('taskModalOverlay');
+}
+
+function populateTypeSelect(selected){
+  const sel=document.getElementById('taskTypeSelect');
+  sel.innerHTML=state.taskTypes.map(t=>`<option value="${t.id}"${t.id===selected?' selected':''}>${t.name}</option>`).join('');
+}
+
+function saveTask(){
+  const name=document.getElementById('taskNameInput').value.trim();
+  const typeId=document.getElementById('taskTypeSelect').value;
+  const total=parseInt(document.getElementById('taskTotalInput').value);
+  if(!name){showToast('请输入任务名称');return}
+  if(!typeId){showToast('请选择任务类型');return}
+  if(!total||total<1){showToast('请输入有效的目标总数');return}
+
+  if(editingTaskId){
+    const task=state.tasks.find(t=>t.id===editingTaskId);
+    if(!task) return;
+    task.name=name;
+    task.typeId=typeId;
+    if(task.totalCount!==total){
+      // reset today's count if total changed drastically?
+      task.totalCount=total;
+    }
+  } else {
+    state.tasks.push({id:uid(),name,typeId,totalCount:total,history:{}});
+  }
+  saveState();render();
+  hideModal('taskModalOverlay');
+  showToast(editingTaskId?'任务已更新':'任务已添加');
+}
+
+function confirmDelete(id){
+  const task=state.tasks.find(t=>t.id===id);
+  if(!task) return;
+  document.getElementById('confirmTitle').textContent='删除任务';
+  document.getElementById('confirmMsg').textContent=`确定要删除「${task.name}」吗？所有打卡记录将一并清除。`;
+  confirmCallback=()=>{
+    state.tasks=state.tasks.filter(t=>t.id!==id);
+    saveState();render();
+    hideModal('confirmOverlay');
+    showToast(`「${task.name}」已删除`);
+  };
+  showModal('confirmOverlay');
+}
+
+// ===== Type Management =====
+function openTypeManager(){
+  renderTypeList();
+  showModal('typeModalOverlay');
+}
+
+function renderTypeList(){
+  const el=document.getElementById('typeList');
+  el.innerHTML=state.taskTypes.map(t=>`
+    <div class="type-list-item">
+      <div class="type-list-left">
+        <div class="type-color-swatch" style="background:${t.color}"></div>
+        <span style="font-size:14px">${t.name}</span>
+      </div>
+      ${DEFAULT_TYPES.some(d=>d.id===t.id)
+        ?'<span style="font-size:11px;color:var(--text3)">默认</span>'
+        :`<button class="type-del-btn" data-id="${t.id}">✕</button>`}
+    </div>
+  `).join('');
+  el.querySelectorAll('.type-del-btn').forEach(b=>b.addEventListener('click',()=>{
+    const id=b.dataset.id;
+    const used=state.tasks.some(t=>t.typeId===id);
+    if(used){showToast('该类型下有任务，无法删除')} else {
+      state.taskTypes=state.taskTypes.filter(t=>t.id!==id);
+      saveState();renderTypeList();renderFilterOptions();
+    }
+  }));
+}
+
+function addTaskType(){
+  const name=document.getElementById('newTypeName').value.trim();
+  const color=document.getElementById('newTypeColor').value;
+  if(!name){showToast('请输入类型名称');return}
+  if(state.taskTypes.some(t=>t.name===name)){showToast('该类型已存在');return}
+  state.taskTypes.push({id:uid(),name,color});
+  saveState();renderTypeList();renderFilterOptions();
+  document.getElementById('newTypeName').value='';
+  showToast(`类型「${name}」已添加`);
+}
+
+// ===== Modal =====
+function showModal(id){document.getElementById(id).classList.add('show')}
+function hideModal(id){document.getElementById(id).classList.remove('show')}
+function hideAllModals(){document.querySelectorAll('.modal-overlay').forEach(m=>m.classList.remove('show'))}
+
+// ===== Dark Mode =====
+function toggleDark(){
+  state.darkMode=!state.darkMode;
+  document.documentElement.classList.toggle('dark',state.darkMode);
+  document.getElementById('darkToggle').textContent=state.darkMode?'☀️':'🌙';
+  saveState();
+}
+
+// ===== Import / Export =====
+function exportData(){
+  const data=JSON.stringify({taskTypes:state.taskTypes,tasks:state.tasks,exportDate:today(),version:1},null,2);
+  const blob=new Blob([data],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download=`plan-backup-${today()}.json`;a.click();
+  URL.revokeObjectURL(url);
+  showToast('数据已导出');
+}
+
+function importData(file){
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try{
+      const d=JSON.parse(e.target.result);
+      if(!d.tasks||!d.taskTypes){showToast('文件格式不正确');return}
+      // Merge: keep new types, overwrite tasks
+      const existingIds=new Set(state.taskTypes.map(t=>t.id));
+      const newTypes=d.taskTypes.filter(t=>!existingIds.has(t.id));
+      state.taskTypes=[...state.taskTypes,...newTypes];
+      // Add imported tasks, avoid id conflicts
+      const taskIds=new Set(state.tasks.map(t=>t.id));
+      const newTasks=d.tasks.filter(t=>!taskIds.has(t.id));
+      state.tasks=[...state.tasks,...newTasks];
+      saveState();render();
+      showToast(`已导入：${newTypes.length} 个类型，${newTasks.length} 个任务`);
+    }catch(e){showToast('导入失败，文件损坏')}
+  };
+  reader.readAsText(file);
+}
+
+// ===== Init =====
+function init(){
+  loadState();
+  if(state.darkMode){document.documentElement.classList.add('dark');document.getElementById('darkToggle').textContent='☀️'}
+  render();
+
+  // Event listeners
+  document.getElementById('darkToggle').addEventListener('click',toggleDark);
+  document.getElementById('addTaskBtn').addEventListener('click',openAddTask);
+  document.getElementById('taskModalSubmit').addEventListener('click',saveTask);
+  document.getElementById('taskModalCancel').addEventListener('click',()=>hideModal('taskModalOverlay'));
+  document.getElementById('taskModalClose').addEventListener('click',()=>hideModal('taskModalOverlay'));
+  document.getElementById('manageTypesBtn').addEventListener('click',()=>{hideModal('taskModalOverlay');openTypeManager()});
+  document.getElementById('typeModalClose').addEventListener('click',()=>hideModal('typeModalOverlay'));
+  document.getElementById('addTypeBtn').addEventListener('click',addTaskType);
+  document.getElementById('newTypeName').addEventListener('keydown',e=>{if(e.key==='Enter')addTaskType()});
+  document.getElementById('exportBtn').addEventListener('click',exportData);
+  document.getElementById('importBtn').addEventListener('click',()=>document.getElementById('importFile').click());
+  document.getElementById('importFile').addEventListener('change',e=>{if(e.target.files[0]){importData(e.target.files[0]);e.target.value=''}});
+  document.getElementById('confirmCancel').addEventListener('click',()=>hideModal('confirmOverlay'));
+  document.getElementById('confirmOk').addEventListener('click',()=>{if(confirmCallback)confirmCallback();confirmCallback=null});
+
+  // Filter changes
+  document.getElementById('typeFilter').addEventListener('change',renderTaskList);
+  document.getElementById('sortFilter').addEventListener('change',renderTaskList);
+
+  // Close modals on overlay click
+  document.querySelectorAll('.modal-overlay').forEach(m=>m.addEventListener('click',e=>{
+    if(e.target===m) hideModal(m.id);
+  }));
+
+  // Escape key
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')hideAllModals()});
+
+  // Auto-save for multi-tab support
+  window.addEventListener('storage',e=>{if(e.key===STORAGE_KEY){loadState();render()}});
+}
+
+document.addEventListener('DOMContentLoaded',init);
+</script>
+</body>
+</html>
